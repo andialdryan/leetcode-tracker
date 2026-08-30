@@ -14,12 +14,33 @@ const REVIEW_INTERVALS = {
 }
 
 // ============================================
+// HELPER: Get tanggal HARI INI dalam waktu LOKAL (bukan UTC)
+// ============================================
+// PENTING: Jangan pakai new Date().toISOString() karena itu berbasis UTC.
+// Untuk user di WIB (UTC+7), toISOString bisa menggeser tanggal ke hari
+// sebelumnya. Fungsi ini menghasilkan "YYYY-MM-DD" berdasarkan waktu lokal.
+export function getToday() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+// ============================================
 // HELPER: Hitung tanggal berdasarkan interval
 // ============================================
+// Bekerja murni pada komponen tanggal (year/month/day) tanpa konversi UTC,
+// sehingga tidak terpengaruh timezone.
 function addDays(dateStr, days) {
-  const date = new Date(dateStr + 'T00:00:00')
+  const [year, month, day] = dateStr.split('-').map(Number)
+  // Buat date memakai konstruktor lokal (bukan string parsing yang bisa jadi UTC)
+  const date = new Date(year, month - 1, day)
   date.setDate(date.getDate() + days)
-  return date.toISOString().split('T')[0]
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
 }
 
 // ============================================
@@ -85,6 +106,46 @@ export function getProgressDisplay(problem) {
 }
 
 // ============================================
+// HELPER: Get label jadwal review untuk UI
+// ============================================
+// Menghasilkan teks seperti:
+// - "✅ Selesai"          (soal sudah completed)
+// - "Review hari ini"     (next_review_date == hari ini)
+// - "Review besok"        (1 hari lagi)
+// - "Review 3 hari lagi"  (n hari lagi)
+// - "Terlewat X hari"     (next_review_date sudah lewat)
+// Returns { text, style } dimana style: 'completed' | 'today' | 'overdue' | 'upcoming'
+export function getReviewLabel(problem) {
+  if (problem.is_completed) {
+    return { text: '✅ Selesai', style: 'completed' }
+  }
+
+  if (!problem.next_review_date) {
+    return { text: '-', style: 'upcoming' }
+  }
+
+  // Hitung selisih hari (berbasis tanggal LOKAL, bukan UTC)
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+
+  const [ty, tm, td] = problem.next_review_date.split('-').map(Number)
+  const target = new Date(ty, tm - 1, td)
+
+  const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24))
+
+  if (diffDays < 0) {
+    return { text: `Terlewat ${Math.abs(diffDays)} hari`, style: 'overdue' }
+  }
+  if (diffDays === 0) {
+    return { text: 'Review hari ini', style: 'today' }
+  }
+  if (diffDays === 1) {
+    return { text: 'Review besok', style: 'upcoming' }
+  }
+  return { text: `Review ${diffDays} hari lagi`, style: 'upcoming' }
+}
+
+// ============================================
 // MAIN HOOK
 // ============================================
 export function useSupabaseData(user) {
@@ -143,7 +204,7 @@ export function useSupabaseData(user) {
     if (!userId) throw new Error('User not authenticated')
 
     const { name, difficulty, topic, note, solveStatus } = formData
-    const today = new Date().toISOString().split('T')[0]
+    const today = getToday()
 
     // Buat review history berdasarkan solve status
     const reviewHistory = buildReviewHistory(solveStatus, today)
@@ -190,7 +251,7 @@ export function useSupabaseData(user) {
 
     if (existingProblem && initial_solve_status !== existingProblem.initial_solve_status) {
       // Status berubah → reset jadwal review dari awal
-      const today = new Date().toISOString().split('T')[0]
+      const today = getToday()
       const newReviewHistory = buildReviewHistory(initial_solve_status, today)
 
       extraFields = {
@@ -252,7 +313,7 @@ export function useSupabaseData(user) {
     const problem = problems.find(p => p.id === problemId)
     if (!problem) throw new Error('Problem not found')
 
-    const today = new Date().toISOString().split('T')[0]
+    const today = getToday()
     let updatedReviewHistory = [...problem.review_history]
     let newIndex = problem.current_review_index
     let newNextDate = null
@@ -327,7 +388,7 @@ export function useSupabaseData(user) {
   const updateStreak = useCallback(async () => {
     if (!userId) return
 
-    const today = new Date().toISOString().split('T')[0]
+    const today = getToday()
 
     // Fetch profile terbaru
     const { data: currentProfile, error: fetchError } = await supabase
@@ -349,10 +410,8 @@ export function useSupabaseData(user) {
       return
     }
 
-    // Hitung streak baru
-    const yesterday = new Date()
-    yesterday.setDate(yesterday.getDate() - 1)
-    const yesterdayStr = yesterday.toISOString().split('T')[0]
+    // Hitung streak baru (yesterday berbasis tanggal lokal)
+    const yesterdayStr = addDays(today, -1)
 
     if (lastActiveDate === yesterdayStr) {
       // Hari kemarin aktif → lanjut streak

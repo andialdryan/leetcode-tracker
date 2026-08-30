@@ -1,4 +1,4 @@
-import { getProgressDisplay } from '../../hooks/useSupabase'
+import { getReviewLabel } from '../../hooks/useSupabase'
 
 /**
  * ProblemCard - Menampilkan satu soal di section DUE TODAY
@@ -15,7 +15,13 @@ export default function ProblemCard({ problem, type, onReview }) {
     'Hard': 'text-red-600 bg-red-100'
   }
 
-  const progress = getProgressDisplay(problem)
+  const reviewLabel = getReviewLabel(problem)
+  const labelColor = {
+    'completed': 'text-green-600',
+    'today': 'text-red-600 font-semibold',
+    'overdue': 'text-red-700 font-semibold',
+    'upcoming': 'text-gray-500'
+  }
 
   return (
     <div className={`${bgClass} border rounded-lg p-4 mb-3`}>
@@ -34,30 +40,23 @@ export default function ProblemCard({ problem, type, onReview }) {
             <p className="text-sm text-gray-500 mb-2">📂 {problem.topic}</p>
           )}
 
-          {/* Progress bar */}
-          <div className="flex items-center gap-1 text-sm font-mono">
-            {progress.map((item, idx) => (
-              <span key={idx}>
-                {idx > 0 && <span className="text-gray-400">/</span>}
-                <span className={
-                  item.style === 'completed' ? 'line-through text-gray-400' :
-                  item.style === 'current' ? 'font-bold text-blue-600' :
-                  'text-gray-500'
-                }>
-                  {item.label}
-                </span>
-              </span>
-            ))}
+          {/* Label jadwal review */}
+          <div className="text-sm">
+            <span className={labelColor[reviewLabel.style]}>
+              🗓️ {reviewLabel.text}
+            </span>
           </div>
         </div>
 
-        {/* Tombol Review */}
-        <button
-          onClick={() => onReview(problem)}
-          className="flex-shrink-0 bg-green-500 hover:bg-green-600 text-white text-sm px-3 py-2 rounded-md transition-colors whitespace-nowrap"
-        >
-          ✅ Selesai Review
-        </button>
+        {/* Tombol Review - hanya tampil jika due hari ini atau terlewat */}
+        {(reviewLabel.style === 'today' || reviewLabel.style === 'overdue') && (
+          <button
+            onClick={() => onReview(problem)}
+            className="flex-shrink-0 bg-green-500 hover:bg-green-600 text-white text-sm px-3 py-2 rounded-md transition-colors whitespace-nowrap"
+          >
+            ✅ Selesai Review
+          </button>
+        )}
       </div>
     </div>
   )

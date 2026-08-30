@@ -17,7 +17,11 @@ export function AuthProvider({ children }) {
     // Listen perubahan auth state (login, logout, token refresh)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
-        setUser(session?.user ?? null)
+        const newUser = session?.user ?? null
+        setUser((prevUser) => {
+          if(prevUser?.id === newUser?.id) return prevUser
+          return newUser
+        })
       }
     )
 

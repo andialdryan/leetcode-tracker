@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { getProgressDisplay } from '../../hooks/useSupabase'
+import { getReviewLabel } from '../../hooks/useSupabase'
 
 /**
  * ProblemList - Daftar semua soal dengan search, filter, dan pagination
@@ -152,7 +152,13 @@ export default function ProblemList({ problems, onEdit, onDelete }) {
  * ProblemRow - Satu baris soal di daftar
  */
 function ProblemRow({ problem, difficultyColor, onEdit, onDelete }) {
-  const progress = getProgressDisplay(problem)
+  const reviewLabel = getReviewLabel(problem)
+  const labelColor = {
+    'completed': 'text-green-600',
+    'today': 'text-red-600 font-semibold',
+    'overdue': 'text-red-700 font-semibold',
+    'upcoming': 'text-gray-500'
+  }
 
   return (
     <div className="px-4 py-3 hover:bg-gray-50 transition-colors">
@@ -169,25 +175,14 @@ function ProblemRow({ problem, difficultyColor, onEdit, onDelete }) {
             </span>
           </div>
 
-          {/* Row 2: Topic + Progress */}
+          {/* Row 2: Topic + Review Label */}
           <div className="flex items-center gap-3 mt-1 flex-wrap">
             {problem.topic && (
               <span className="text-xs text-gray-500">📂 {problem.topic}</span>
             )}
-            <div className="flex items-center gap-0.5 text-xs font-mono">
-              {progress.map((item, idx) => (
-                <span key={idx}>
-                  {idx > 0 && <span className="text-gray-300">/</span>}
-                  <span className={
-                    item.style === 'completed' ? 'line-through text-gray-400' :
-                    item.style === 'current' ? 'font-bold text-blue-600' :
-                    'text-gray-400'
-                  }>
-                    {item.label}
-                  </span>
-                </span>
-              ))}
-            </div>
+            <span className={`text-xs ${labelColor[reviewLabel.style]}`}>
+              🗓️ {reviewLabel.text}
+            </span>
           </div>
         </div>
 

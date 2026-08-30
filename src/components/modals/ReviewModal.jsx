@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getProgressDisplay } from '../../hooks/useSupabase'
+import { getReviewLabel } from '../../hooks/useSupabase'
 
 /**
  * ReviewModal - Modal yang muncul saat user klik "Selesai Review"
@@ -9,7 +9,7 @@ export default function ReviewModal({ problem, onSubmit, onClose }) {
   const [newStatus, setNewStatus] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const progress = getProgressDisplay(problem)
+  const reviewLabel = getReviewLabel(problem)
 
   const difficultyColor = {
     'Easy': 'text-green-600',
@@ -63,21 +63,17 @@ export default function ReviewModal({ problem, onSubmit, onClose }) {
               <p className="text-sm text-gray-600 italic">📝 {problem.note}</p>
             )}
 
-            {/* Progress Bar */}
-            <div className="flex items-center gap-1 text-sm font-mono mt-2">
-              <span className="text-gray-500 text-xs mr-1">Progress:</span>
-              {progress.map((item, idx) => (
-                <span key={idx}>
-                  {idx > 0 && <span className="text-gray-400">/</span>}
-                  <span className={
-                    item.style === 'completed' ? 'line-through text-gray-400' :
-                    item.style === 'current' ? 'font-bold text-blue-600' :
-                    'text-gray-500'
-                  }>
-                    {item.label}
-                  </span>
-                </span>
-              ))}
+            {/* Label jadwal review */}
+            <div className="text-sm mt-2">
+              <span className="text-gray-500 text-xs mr-1">Jadwal:</span>
+              <span className={
+                reviewLabel.style === 'completed' ? 'text-green-600' :
+                reviewLabel.style === 'today' ? 'text-red-600 font-semibold' :
+                reviewLabel.style === 'overdue' ? 'text-red-700 font-semibold' :
+                'text-gray-600'
+              }>
+                {reviewLabel.text}
+              </span>
             </div>
 
             {/* Status Sebelumnya */}

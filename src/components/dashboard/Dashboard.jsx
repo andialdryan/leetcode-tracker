@@ -34,7 +34,7 @@ export default function Dashboard() {
       fetchProblems()
       fetchProfile()
     }
-  }, [user])
+  }, [user?.id])
 
   // Auto-hide alert setelah 3 detik
   useEffect(() => {
@@ -98,7 +98,6 @@ export default function Dashboard() {
   }
 
   // Hitung statistik
-  const today = new Date().toISOString().split('T')[0]
   const totalProblems = problems.length
   const pendingProblems = problems.filter(p => !p.is_completed).length
   const streak = profile?.streak || 0
